@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.crypto import encrypt_rtsp_url
 from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.models.camera import Camera
@@ -30,7 +31,7 @@ def seed_database(db: Session) -> dict[str, str]:
     if camera is None:
         camera = Camera(
             name=settings.SAMPLE_CAMERA_NAME,
-            rtsp_url=settings.SAMPLE_VIDEO_PATH,
+            rtsp_url=encrypt_rtsp_url(settings.SAMPLE_VIDEO_PATH),
             location=settings.SAMPLE_CAMERA_LOCATION,
             is_enabled=True,
             status="offline",

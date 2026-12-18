@@ -8,6 +8,7 @@ pydantic-settings
 email-validator
 python-jose
 passlib[bcrypt]
+cryptography
 python-multipart
 minio
 websockets

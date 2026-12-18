@@ -14,11 +14,12 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "sentrix_db"
     DATABASE_URL: str = "postgresql://sentrix:sentrix_password@localhost:5432/sentrix_db"
 
-    # JWT Authentication
+    # JWT Authentication & Encryption
     JWT_SECRET: str = "change-this-to-a-secure-random-secret"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    FERNET_KEY: str = ""
 
     # MinIO Object Storage
     MINIO_ENDPOINT: str = "localhost:9000"

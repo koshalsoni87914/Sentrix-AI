@@ -33,3 +33,10 @@ class CameraRead(CameraBase):
     id: UUID
     status: str
     last_seen_at: datetime | None = None
+
+
+class CameraConnectionTestResponse(BaseModel):
+    success: bool
+    width: int | None = None
+    height: int | None = None
+    detail: str
