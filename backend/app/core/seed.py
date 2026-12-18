@@ -1,14 +1,12 @@
-from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.core.security import hash_password
 from app.models.camera import Camera
 from app.models.enums import UserRole
 from app.models.user import User
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def seed_database(db: Session) -> dict[str, str]:
@@ -19,7 +17,7 @@ def seed_database(db: Session) -> dict[str, str]:
     if admin is None:
         admin = User(
             email=settings.ADMIN_EMAIL,
-            password_hash=pwd_context.hash(settings.ADMIN_PASSWORD),
+            password_hash=hash_password(settings.ADMIN_PASSWORD),
             role=UserRole.ADMIN,
             is_active=True,
         )
