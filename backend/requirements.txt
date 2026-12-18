@@ -1,10 +1,11 @@
 fastapi
 uvicorn[standard]
-sqlalchemy
+sqlalchemy>=2.0,<2.1
 alembic
 psycopg2-binary
 pydantic
 pydantic-settings
+email-validator
 python-jose
 passlib[bcrypt]
 python-multipart

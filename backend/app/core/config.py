@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     DEFAULT_COOLDOWN_SECONDS: int = 60
     RETENTION_DAYS: int = 30
 
+    # Seed Defaults
+    ADMIN_EMAIL: str = "admin@sentrix.ai"
+    ADMIN_PASSWORD: str = "ChangeMe123!"
+    SAMPLE_CAMERA_NAME: str = "Sample Entrance Cam"
+    SAMPLE_CAMERA_LOCATION: str = "Main Entrance"
+    SAMPLE_VIDEO_PATH: str = "./sample_videos/demo.mp4"
+
     model_config = SettingsConfigDict(
         env_file=str(ROOT_DIR / ".env"),
         env_file_encoding="utf-8",
