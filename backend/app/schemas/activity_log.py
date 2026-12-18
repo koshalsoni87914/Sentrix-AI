@@ -21,3 +21,10 @@ class ActivityLogRead(BaseModel):
     message: str
     metadata: dict[str, Any] | None = Field(default=None, validation_alias="meta")
     created_at: datetime
+
+
+class PaginatedActivityLogsResponse(BaseModel):
+    items: list[ActivityLogRead]
+    total: int
+    page: int
+    page_size: int

@@ -12,6 +12,7 @@ from app.models.user import User
 from app.models.zone import Zone
 from app.schemas.zone import ZoneCreate, ZoneRead, ZoneUpdate
 from app.services.activity import log_activity
+from app.workers.camera_manager import camera_manager
 
 router = APIRouter(prefix="/zones", tags=["zones"])
 
@@ -78,6 +79,7 @@ def create_zone(
     )
     db.commit()
     db.refresh(zone)
+    camera_manager.sync_camera(zone.camera_id)
     return zone
 
 
@@ -107,6 +109,7 @@ def update_zone(
     )
     db.commit()
     db.refresh(zone)
+    camera_manager.sync_camera(zone.camera_id)
     return zone
 
 
@@ -120,7 +123,8 @@ def delete_zone(
     zone = _get_zone_or_404(db, zone_id)
     zone_name = zone.name
     zone_id_str = str(zone.id)
-    camera_id_str = str(zone.camera_id)
+    camera_uuid = zone.camera_id
+    camera_id_str = str(camera_uuid)
     db.delete(zone)
 
     log_activity(
@@ -131,4 +135,5 @@ def delete_zone(
         meta={"zone_id": zone_id_str, "camera_id": camera_id_str, "name": zone_name},
     )
     db.commit()
+    camera_manager.sync_camera(camera_uuid)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

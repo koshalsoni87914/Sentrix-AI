@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     DEFAULT_CONFIDENCE: float = 0.5
     DEFAULT_COOLDOWN_SECONDS: int = 60
     RETENTION_DAYS: int = 30
+    ENABLE_STREAM_WORKERS: bool = True
 
     # Seed Defaults
     ADMIN_EMAIL: str = "admin@sentrix.ai"

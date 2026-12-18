@@ -19,6 +19,7 @@ from app.schemas.camera import (
     CameraUpdate,
 )
 from app.services.activity import log_activity
+from app.workers.camera_manager import camera_manager
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 
@@ -114,6 +115,7 @@ def create_camera(
     )
     db.commit()
     db.refresh(camera)
+    camera_manager.sync_camera(camera.id)
     return _to_camera_read(camera)
 
 
@@ -157,6 +159,7 @@ def update_camera(
     )
     db.commit()
     db.refresh(camera)
+    camera_manager.sync_camera(camera.id)
     return _to_camera_read(camera)
 
 
@@ -170,6 +173,7 @@ def delete_camera(
     camera = _get_camera_or_404(db, camera_id)
     cam_name = camera.name
     cam_id = str(camera.id)
+    camera_manager.stop_camera(camera.id)
     db.delete(camera)
 
     log_activity(

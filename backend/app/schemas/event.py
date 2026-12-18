@@ -34,3 +34,12 @@ class EventRead(EventBase):
     detected_at: datetime
     acknowledged_by: UUID | None = None
     acknowledged_at: datetime | None = None
+    snapshot_url: str | None = None
+    annotated_url: str | None = None
+
+
+class PaginatedEventsResponse(BaseModel):
+    items: list[EventRead]
+    total: int
+    page: int
+    page_size: int
