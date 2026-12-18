@@ -1,10 +1,24 @@
 import math
+import re
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.enums import Severity
+
+_HHMM_RE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
+def _validate_schedule(value: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Validate optional schedule start/end HH:MM fields."""
+    if value is None:
+        return None
+    for key in ("start", "end"):
+        if key in value and value[key] is not None:
+            if not isinstance(value[key], str) or not _HHMM_RE.match(value[key].strip()):
+                raise ValueError(f"Schedule '{key}' must be in HH:MM 24-hour format")
+    return value
 
 
 def _validate_polygon_points(value: list[list[float]]) -> list[list[float]]:
@@ -36,6 +50,11 @@ class ZoneBase(BaseModel):
     def validate_polygon_points(cls, value: list[list[float]]) -> list[list[float]]:
         return _validate_polygon_points(value)
 
+    @field_validator("schedule")
+    @classmethod
+    def validate_schedule_obj(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _validate_schedule(value)
+
 
 class ZoneCreate(ZoneBase):
     pass
@@ -55,6 +74,11 @@ class ZoneUpdate(BaseModel):
         if value is None:
             return None
         return _validate_polygon_points(value)
+
+    @field_validator("schedule")
+    @classmethod
+    def validate_optional_schedule(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _validate_schedule(value)
 
 
 class ZoneRead(ZoneBase):

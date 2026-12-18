@@ -55,6 +55,8 @@ services:
       MINIO_ENDPOINT: minio:9000
     ports:
       - "8000:8000"
+    volumes:
+      - ./sample_videos:/app/sample_videos:ro
     depends_on:
       postgres:
         condition: service_healthy

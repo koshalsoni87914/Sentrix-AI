@@ -45,13 +45,14 @@ class Settings(BaseSettings):
     LIVE_STREAM_FPS: float = 8.0
     LIVE_JPEG_QUALITY: int = 75
     ENABLE_STREAM_WORKERS: bool = True
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost,http://127.0.0.1:5173"
 
     # Seed Defaults
     ADMIN_EMAIL: str = "admin@sentrix.ai"
     ADMIN_PASSWORD: str = "ChangeMe123!"
     SAMPLE_CAMERA_NAME: str = "Sample Entrance Cam"
     SAMPLE_CAMERA_LOCATION: str = "Main Entrance"
-    SAMPLE_VIDEO_PATH: str = "./sample_videos/demo.mp4"
+    SAMPLE_VIDEO_PATH: str = "./sample_videos/demo.avi"
 
     model_config = SettingsConfigDict(
         env_file=str(ROOT_DIR / ".env"),
