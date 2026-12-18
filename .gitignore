@@ -1,0 +1,58 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/.venv/
+backend/venv/
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# AI / CV Models & Weights
+*.pt
+*.pth
+*.onnx
+*.engine
+*.weights
+/models/
+/weights/
+
+# Data, media, logs, and local storage
+/data/
+/storage/
+/snapshots/
+/videos/
+/minio_data/
+/postgres_data/
+/grafana_data/
+*.log
+/logs/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

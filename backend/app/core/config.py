@@ -1,0 +1,59 @@
+from pathlib import Path
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables and root .env file."""
+
+    # PostgreSQL
+    POSTGRES_USER: str = "sentrix"
+    POSTGRES_PASSWORD: str = "sentrix_password"
+    POSTGRES_DB: str = "sentrix_db"
+    DATABASE_URL: str = "postgresql://sentrix:sentrix_password@localhost:5432/sentrix_db"
+
+    # JWT Authentication
+    JWT_SECRET: str = "change-this-to-a-secure-random-secret"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # MinIO Object Storage
+    MINIO_ENDPOINT: str = "localhost:9000"
+    MINIO_ACCESS_KEY: str = "minioadmin"
+    MINIO_SECRET_KEY: str = "minioadmin"
+    MINIO_BUCKET: str = "intruder-snapshots"
+
+    # Telegram Notifications
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_CHAT_ID: str = ""
+
+    # Email (SMTP) Notifications
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    ALERT_EMAIL_TO: str = ""
+
+    # Detection & Retention Defaults
+    DEFAULT_CONFIDENCE: float = 0.5
+    DEFAULT_COOLDOWN_SECONDS: int = 60
+    RETENTION_DAYS: int = 30
+
+    model_config = SettingsConfigDict(
+        env_file=str(ROOT_DIR / ".env"),
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached Settings instance."""
+    return Settings()
+
+
+settings = get_settings()
