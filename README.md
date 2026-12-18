@@ -4,23 +4,25 @@ AI-Based Intruder Detector is a web platform that uses computer vision to monito
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    RTSP[RTSP / Sample Video Streams] --> SW[Stream Workers\nOpenCV + YOLO + ByteTrack + Zone Engine]
-    SW --> PG[(PostgreSQL\nUsers, Cameras, Zones, Events, Logs)]
-    SW --> MINIO[(MinIO S3\nRaw & Annotated Snapshots)]
-    SW --> BUS[Internal Event Bus]
-    BUS --> WS[WebSocket Hub\n/ws/alerts & /ws/camera/id]
-    BUS --> NOTIF[Notifier\nTelegram Bot API & SMTP Email]
-    API[FastAPI Backend\nREST + Metrics + Retention] --> PG
-    API --> MINIO
-    WS --> UI[React + Tailwind Console]
-    API --> UI
-    NGINX[Nginx Reverse Proxy\nHTTP / TLS / WS] --> UI
-    NGINX --> API
-    NGINX --> WS
-    PROM[Prometheus] --> API
-    GRAF[Grafana Dashboards] --> PROM
+![Sentrix AI System Architecture](docs/architecture.png)
+
+```text
+RTSP / Sample Video Streams
+     |
+     v
+[Stream Workers] -- OpenCV capture -> YOLOv8 person -> ByteTrack -> Shapely Zone Engine
+     |                                                                      |
+     | (Throttled live JPEG frames)                              (Intrusion events)
+     v                                                                      v
+[FastAPI Backend] <------------------------------------------------ [Internal Event Bus]
+  |      |       \                                                          |
+  |      |        \--> MinIO S3 (raw & annotated snapshots)                 v
+  |      \-----------> PostgreSQL 16 (users, cameras, zones, events)  [Notifier: Telegram + SMTP]
+  |
+  +--> WebSocket Hub (/ws/alerts, /ws/camera/{id}) --> React + Tailwind Console
+  +--> /metrics -------------------------------------> Prometheus (:9090) --> Grafana (:3000)
+
+Nginx Reverse Proxy (:80 / :443) serves Frontend SPA + proxies /api/ and /ws/
 ```
 
 ## 5-Minute Quickstart (Demo Mode)
