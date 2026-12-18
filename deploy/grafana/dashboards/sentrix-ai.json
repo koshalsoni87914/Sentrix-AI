@@ -1,0 +1,90 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "options": { "0": { "text": "Offline" }, "1": { "text": "Online" } }, "type": "value" }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "expr": "sentrix_camera_stream_status", "legendFormat": "{{camera_name}}", "refId": "A" }],
+      "title": "Camera Stream Status",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "targets": [{ "expr": "sentrix_camera_fps", "legendFormat": "{{camera_name}}", "refId": "A" }],
+      "title": "Per-Camera FPS",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(sentrix_inference_latency_seconds_bucket[5m])) by (le, camera_name))",
+          "legendFormat": "p95 {{camera_name}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(sentrix_inference_latency_seconds_bucket[5m])) by (le, camera_name))",
+          "legendFormat": "p50 {{camera_name}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Inference Latency (seconds)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "id": 4,
+      "targets": [
+        { "expr": "sum by (severity) (sentrix_events_created_total)", "legendFormat": "{{severity}}", "refId": "A" }
+      ],
+      "title": "Intrusion Events Created",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 14 },
+      "id": 5,
+      "targets": [
+        { "expr": "sum by (channel, status) (sentrix_alert_deliveries_total)", "legendFormat": "{{channel}} - {{status}}", "refId": "A" }
+      ],
+      "title": "Alert Delivery Success / Failure",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["sentrix-ai", "surveillance"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Sentrix AI — Intruder Detector Metrics",
+  "uid": "sentrix-ai-overview",
+  "version": 1
+}

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.metrics import ALERT_DELIVERIES_TOTAL
 from app.models.enums import NotificationChannel, Severity
 from app.models.notification_setting import NotificationSetting
 from app.services.activity import log_activity
@@ -174,6 +175,10 @@ class NotifierService:
 
             ok, error = await self._send_with_retry(cfg.channel, cfg.target, alert)
             status_label = "sent" if ok else "failed"
+            ALERT_DELIVERIES_TOTAL.labels(
+                channel=cfg.channel.value,
+                status="success" if ok else "failure",
+            ).inc()
             log_activity(
                 db,
                 action_type=f"notification.{status_label}",

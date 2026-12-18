@@ -96,5 +96,9 @@ class StorageService:
             expires=timedelta(seconds=expires_seconds),
         )
 
+    def delete_object(self, object_key: str) -> None:
+        """Delete a single object from MinIO if present."""
+        self.client.remove_object(bucket_name=self.bucket, object_name=object_key)
+
 
 storage_service = StorageService()

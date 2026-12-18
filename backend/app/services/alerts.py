@@ -6,6 +6,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.core.metrics import EVENTS_CREATED_TOTAL
 from app.models.enums import EventStatus, Severity
 from app.models.event import Event
 from app.services.activity import log_activity
@@ -92,6 +93,11 @@ def record_intrusion_event(
     )
     db.commit()
     db.refresh(db_event)
+    EVENTS_CREATED_TOTAL.labels(
+        camera_id=str(camera_id),
+        camera_name=camera_name,
+        severity=severity_enum.value,
+    ).inc()
 
     ws_message = {
         "type": "intrusion.alert",

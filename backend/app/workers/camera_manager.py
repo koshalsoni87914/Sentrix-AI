@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import settings
 from app.core.crypto import decrypt_rtsp_url
 from app.core.database import SessionLocal
+from app.core.metrics import CAMERA_FPS, CAMERA_STREAM_STATUS, INFERENCE_LATENCY_SECONDS
 from app.models.camera import Camera
 from app.models.zone import Zone
 from app.services.activity import log_activity
@@ -181,6 +182,22 @@ class CameraManager:
             inference_fps=fps,
         )
 
+        # Wrap process_frame to record per-frame inference latency in Prometheus
+        original_process_frame = worker.process_frame
+        cam_id_str = str(camera_id)
+
+        def timed_process_frame(frame, timestamp=None):
+            t0 = time.perf_counter()
+            try:
+                return original_process_frame(frame, timestamp=timestamp)
+            finally:
+                INFERENCE_LATENCY_SECONDS.labels(
+                    camera_id=cam_id_str,
+                    camera_name=cam_name,
+                ).observe(time.perf_counter() - t0)
+
+        worker.process_frame = timed_process_frame  # type: ignore[method-assign]
+
         last_heartbeat = 0.0
         last_frame_mono: float | None = None
         last_stream_sent = 0.0
@@ -204,6 +221,9 @@ class CameraManager:
                     fps=round(smoothed_fps, 2),
                     last_frame_at=now_utc,
                 )
+
+            CAMERA_FPS.labels(camera_id=cam_id_str, camera_name=cam_name).set(round(smoothed_fps, 2))
+            CAMERA_STREAM_STATUS.labels(camera_id=cam_id_str, camera_name=cam_name).set(1)
 
             if now_mono - last_heartbeat >= 5.0:
                 last_heartbeat = now_mono
@@ -246,6 +266,8 @@ class CameraManager:
                 with self._lock:
                     if camera_id in self._health:
                         self._health[camera_id].fps = 0.0
+                CAMERA_FPS.labels(camera_id=cam_id_str, camera_name=cam_name).set(0.0)
+                CAMERA_STREAM_STATUS.labels(camera_id=cam_id_str, camera_name=cam_name).set(0)
                 self._update_camera_status(camera_id, "offline")
 
         thread = Thread(target=_runner, name=f"camera-worker-{camera_id}", daemon=True)
