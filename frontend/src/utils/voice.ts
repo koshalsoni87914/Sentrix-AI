@@ -1,47 +1,86 @@
-const VOICE_ENABLED_KEY = 'sentrix_voice_narrator_enabled'
+export type VoiceLanguage = 'off' | 'en' | 'hi' | 'both'
 
-export function isVoiceNarratorEnabled(): boolean {
+const VOICE_LANG_KEY = 'sentrix_voice_language'
+
+export function getVoiceLanguage(): VoiceLanguage {
   try {
-    const raw = localStorage.getItem(VOICE_ENABLED_KEY)
-    return raw === null ? true : raw === 'true'
+    const raw = localStorage.getItem(VOICE_LANG_KEY)
+    if (raw === 'off' || raw === 'en' || raw === 'hi' || raw === 'both') {
+      return raw
+    }
+    return 'both'
   } catch {
-    return true
+    return 'both'
   }
 }
 
-export function setVoiceNarratorEnabled(enabled: boolean): void {
+export function setVoiceLanguage(lang: VoiceLanguage): void {
   try {
-    localStorage.setItem(VOICE_ENABLED_KEY, String(enabled))
+    localStorage.setItem(VOICE_LANG_KEY, lang)
   } catch {
     // Ignore storage restriction errors
   }
-  if (!enabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  if (lang === 'off' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel()
   }
 }
 
-export function speakOperation(text: string, priority: 'normal' | 'high' = 'normal'): void {
-  if (!isVoiceNarratorEnabled()) return
+function pickVoice(voices: SpeechSynthesisVoice[], langPrefix: string): SpeechSynthesisVoice | undefined {
+  return (
+    voices.find(
+      (v) =>
+        v.lang.toLowerCase().startsWith(langPrefix) &&
+        /natural|neural|ava|neerja|swara|madhur|jenny|google/i.test(v.name),
+    ) || voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix))
+  )
+}
+
+function enqueueSpeech(text: string, langPrefix: 'en' | 'hi'): void {
+  const synth = window.speechSynthesis
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = langPrefix === 'hi' ? 'hi-IN' : 'en-IN'
+  utterance.rate = langPrefix === 'hi' ? 0.95 : 0.98
+  utterance.pitch = 1.0
+
+  const voices = synth.getVoices()
+  const match =
+    pickVoice(voices, langPrefix === 'hi' ? 'hi' : 'en-in') ||
+    pickVoice(voices, langPrefix === 'hi' ? 'hi' : 'en')
+  if (match) {
+    utterance.voice = match
+  }
+  synth.speak(utterance)
+}
+
+export interface BilingualPhrase {
+  en: string
+  hi: string
+}
+
+export function speakOperation(
+  phrase: BilingualPhrase | string,
+  priority: 'normal' | 'high' = 'normal',
+): void {
+  const lang = getVoiceLanguage()
+  if (lang === 'off') return
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
 
   try {
-    const synth = window.speechSynthesis
     if (priority === 'high') {
-      synth.cancel()
+      window.speechSynthesis.cancel()
     }
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.02
-    utterance.pitch = 1.0
+    if (typeof phrase === 'string') {
+      enqueueSpeech(phrase, lang === 'hi' ? 'hi' : 'en')
+      return
+    }
 
-    const voices = synth.getVoices()
-    const preferred =
-      voices.find((v) => /natural|neural|aria|guy|zira|david/i.test(v.name) && v.lang.startsWith('en')) ||
-      voices.find((v) => v.lang.startsWith('en'))
-    if (preferred) {
-      utterance.voice = preferred
+    if (lang === 'en' || lang === 'both') {
+      enqueueSpeech(phrase.en, 'en')
     }
-    synth.speak(utterance)
+    if (lang === 'hi' || lang === 'both') {
+      enqueueSpeech(phrase.hi, 'hi')
+    }
   } catch {
-    // Ignore speech synthesis errors in headless/restricted browsers
+    // Ignore speech synthesis errors in restricted contexts
   }
 }

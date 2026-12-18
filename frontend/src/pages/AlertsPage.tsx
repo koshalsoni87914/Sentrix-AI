@@ -92,7 +92,10 @@ export function AlertsPage() {
         status: nextStatus,
         ...(notes !== undefined ? { notes } : {}),
       })
-      speakOperation(`Alert marked as ${nextStatus.replace('_', ' ')}.`)
+      speakOperation({
+        en: `The alert has been marked as ${nextStatus.replace('_', ' ')}.`,
+        hi: `अलर्ट का स्टेटस अपडेट कर दिया गया है।`,
+      })
       setEvents((prev) => prev.map((ev) => (ev.id === eventId ? updated : ev)))
       if (selectedEvent?.id === eventId) {
         setSelectedEvent(updated)
@@ -110,7 +113,10 @@ export function AlertsPage() {
     try {
       const blob = await eventsApi.exportCsv(buildFilterParams(false))
       downloadBlob(blob, 'sentrix_events.csv')
-      speakOperation('Intrusion events exported to CSV.')
+      speakOperation({
+        en: 'Intrusion events have been exported to CSV.',
+        hi: 'इंट्रूज़न इवेंट्स की सीएसवी रिपोर्ट डाउनलोड हो गई है।',
+      })
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to export CSV'))
     } finally {

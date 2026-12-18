@@ -27,7 +27,10 @@ export function LoginPage() {
     setError(null)
     try {
       await login(email.trim(), password)
-      speakOperation('Welcome to Sentrix AI Security Console. Monitoring active.')
+      speakOperation({
+        en: 'Welcome to Sentrix AI Security Console. Live monitoring is active.',
+        hi: 'सेंट्रिक्स एआई सिक्योरिटी कंसोल में आपका स्वागत है। लाइव मॉनिटरिंग शुरू हो गई है।',
+      })
       navigate(redirectTo, { replace: true })
     } catch (err) {
       if (axios.isAxiosError(err)) {

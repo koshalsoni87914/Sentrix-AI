@@ -73,7 +73,10 @@ export function ActivityLogPage() {
         ),
       ]
       downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), 'activity_logs.csv')
-      speakOperation('Activity audit logs exported to CSV.')
+      speakOperation({
+        en: 'Activity audit logs have been exported to CSV.',
+        hi: 'एक्टिविटी ऑडिट लॉग की सीएसवी रिपोर्ट एक्सपोर्ट हो गई है।',
+      })
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to export activity logs'))
     }

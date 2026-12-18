@@ -64,7 +64,10 @@ export function LiveViewPage() {
     setAckingId(eventId)
     try {
       await eventsApi.update(eventId, { status: 'acknowledged' })
-      speakOperation('Live alert acknowledged.')
+      speakOperation({
+        en: 'Live alert acknowledged.',
+        hi: 'लाइव अलर्ट एकनॉलेज कर दिया गया है।',
+      })
       useAlertStore.setState((state) => ({
         recentAlerts: state.recentAlerts.map((a) =>
           a.id === eventId ? { ...a, status: 'acknowledged' } : a,

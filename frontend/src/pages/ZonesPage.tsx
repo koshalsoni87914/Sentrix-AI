@@ -280,7 +280,10 @@ export function ZonesPage() {
           dwell_seconds: dwellSeconds,
           is_enabled: isEnabled,
         })
-        speakOperation(`Restricted zone ${name.trim()} updated.`)
+        speakOperation({
+          en: `Restricted zone ${name.trim()} has been updated.`,
+          hi: `प्रतिबंधित ज़ोन ${name.trim()} अपडेट कर दिया गया है।`,
+        })
       } else {
         await zonesApi.create({
           camera_id: selectedCameraId,
@@ -291,7 +294,10 @@ export function ZonesPage() {
           dwell_seconds: dwellSeconds,
           is_enabled: isEnabled,
         })
-        speakOperation(`Restricted zone ${name.trim()} created with ${severity} severity.`)
+        speakOperation({
+          en: `Restricted zone ${name.trim()} created with ${severity} severity.`,
+          hi: `नया प्रतिबंधित ज़ोन ${name.trim()} बना दिया गया है।`,
+        })
       }
       resetForm()
       await loadZones(selectedCameraId)

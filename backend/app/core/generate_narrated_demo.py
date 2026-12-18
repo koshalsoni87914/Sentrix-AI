@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,13 +19,18 @@ WIDTH = 1280
 HEIGHT = 720
 FPS = 10
 
+ENGLISH_VOICE = "en-US-AvaMultilingualNeural"
+HINDI_VOICE = "hi-IN-SwaraNeural"
+
 
 @dataclass(frozen=True)
 class DemoScene:
     key: str
     step_label: str
     title: str
-    narration: str
+    narration_en: str
+    narration_hi: str
+    caption_hi_roman: str
     bullets: list[str]
     accent_bgr: tuple[int, int, int]
 
@@ -34,9 +40,19 @@ SCENES: list[DemoScene] = [
         key="auth",
         step_label="OPERATION 1 / 6",
         title="Authentication & Role-Based Access Control",
-        narration=(
-            "Operation one: authentication and role-based access control. "
-            "Signing into Sentrix A I with bcrypt password verification and signed J W T tokens."
+        narration_en=(
+            "Welcome to Sentrix AI. Let's walk through how the platform works. "
+            "First, we sign in securely through role-based authentication, "
+            "where passwords are verified with bcrypt and protected by login rate limiting."
+        ),
+        narration_hi=(
+            "सेंट्रिक्स एआई में आपका स्वागत है। आइए देखते हैं कि यह पूरा सिस्टम कैसे काम करता है। "
+            "सबसे पहले, हम सुरक्षित लॉगिन से शुरुआत करते हैं, जहाँ हर यूज़र को उसके रोल के हिसाब से ऐक्सेस मिलता है, "
+            "और बार-बार गलत पासवर्ड डालने पर लॉगिन रेट लिमिटिंग सिस्टम को सुरक्षित रखती है।"
+        ),
+        caption_hi_roman=(
+            "Sentrix AI mein aapka swagat hai. Sabse pehle secure role-based login hota hai, "
+            "jahan bcrypt verification aur rate limiting system ko surakshit rakhti hai."
         ),
         bullets=[
             "POST /api/v1/auth/login -> Access + Refresh JWT issued",
@@ -49,9 +65,19 @@ SCENES: list[DemoScene] = [
         key="camera",
         step_label="OPERATION 2 / 6",
         title="Camera Onboarding & Fernet Encryption",
-        narration=(
-            "Operation two: camera management. Adding Sample Entrance Cam, "
-            "encrypting its stream URL at rest with Fernet, and testing Open C V connectivity."
+        narration_en=(
+            "Next, an administrator adds a surveillance camera. "
+            "The stream link is encrypted before it ever touches the database, "
+            "and a quick connection test confirms the live video resolution."
+        ),
+        narration_hi=(
+            "इसके बाद, एडमिन नया सीसीटीवी कैमरा जोड़ता है। "
+            "कैमरे का स्ट्रीम लिंक डेटाबेस में सेव होने से पहले पूरी तरह एनक्रिप्ट हो जाता है, "
+            "और कनेक्शन टेस्ट तुरंत वीडियो की क्वालिटी और रेज़ोल्यूशन कन्फर्म कर देता है।"
+        ),
+        caption_hi_roman=(
+            "Iske baad admin naya camera add karta hai. Stream URL database mein encrypt hokar save hota hai, "
+            "aur connection test turant live video resolution confirm karta hai."
         ),
         bullets=[
             "POST /api/v1/cameras -> Stream URL encrypted at rest",
@@ -64,9 +90,19 @@ SCENES: list[DemoScene] = [
         key="zone",
         step_label="OPERATION 3 / 6",
         title="Restricted Zone Polygon Configuration",
-        narration=(
-            "Operation three: restricted zone setup. Drawing a normalized polygon overlay "
-            "on the camera snapshot with high severity and a two-second dwell threshold."
+        narration_en=(
+            "Now we mark the restricted loading bay right on the camera snapshot. "
+            "We set high severity, choose an active schedule, and give it a two-second dwell timer "
+            "so brief pass-bys don't cause false alarms."
+        ),
+        narration_hi=(
+            "अब हम कैमरे के स्नैपशॉट पर सीधे प्रतिबंधित एरिया का ज़ोन बनाते हैं। "
+            "हम इसे हाई सेवेरिटी और दो सेकंड के ड्वेल टाइमर के साथ सेट करते हैं, "
+            "ताकि कोई गलती से बाहर से गुज़रे तो बेवजह अलार्म न बजे।"
+        ),
+        caption_hi_roman=(
+            "Ab hum camera snapshot par restricted loading bay zone draw karte hain. "
+            "High severity aur 2 second ka dwell timer set kiya jata hai taaki false alarms na hon."
         ),
         bullets=[
             "POST /api/v1/zones -> Restricted Loading Bay",
@@ -79,9 +115,19 @@ SCENES: list[DemoScene] = [
         key="detect",
         step_label="OPERATION 4 / 6",
         title="Live Person Detection, Tracking & Intrusion Trigger",
-        narration=(
-            "Operation four: real-time detection and tracking. Detecting the person, "
-            "assigning persistent track I D one, and triggering an intrusion alert once dwell exceeds threshold."
+        narration_en=(
+            "Here's the detection pipeline in action. As a person walks into the loading bay, "
+            "our tracker locks onto them with a steady track ID. "
+            "Once they stay inside longer than two seconds, an intrusion event fires automatically."
+        ),
+        narration_hi=(
+            "अब देखिए लाइव डिटेक्शन। जैसे ही कोई व्यक्ति लोडिंग बे के अंदर आता है, "
+            "ट्रैकर उसे एक पक्के ट्रैक आईडी से लॉक कर लेता है। "
+            "और दो सेकंड से ज़्यादा रुकते ही, सिस्टम अपने आप इंट्रूज़न अलर्ट ट्रिगर कर देता है।"
+        ),
+        caption_hi_roman=(
+            "Jaise hi koi vyakti restricted loading bay mein aata hai, tracker steady Track ID lock karta hai, "
+            "aur 2 second se zyada rukte hi intrusion alert trigger ho jata hai."
         ),
         bullets=[
             "Bottom-center bounding box point tested via Shapely",
@@ -93,9 +139,19 @@ SCENES: list[DemoScene] = [
         key="notify",
         step_label="OPERATION 5 / 6",
         title="Snapshot Storage, WebSockets & Alert Delivery",
-        narration=(
-            "Operation five: evidence capture and real-time alerting. "
-            "Saving raw and annotated snapshots, pushing over WebSockets, and sending Telegram and email alerts."
+        narration_en=(
+            "Within moments, Sentrix captures both the raw frame and the annotated snapshot, "
+            "pushes the live alert straight to the security dashboard, "
+            "and dispatches instant notifications over Telegram and email."
+        ),
+        narration_hi=(
+            "कुछ ही पलों में, सिस्टम असली और एनोटेटेड दोनों तस्वीरें सुरक्षित सेव करता है, "
+            "लाइव डैशबोर्ड पर तुरंत अलर्ट भेजता है, "
+            "और टेलीग्राम तथा ईमेल के ज़रिए सुरक्षा टीम को खबर कर देता है।"
+        ),
+        caption_hi_roman=(
+            "Kuch hi seconds mein raw aur annotated snapshots save hote hain, "
+            "live dashboard par alert aata hai, aur Telegram va email notification bhej diya jata hai."
         ),
         bullets=[
             "Snapshots saved -> raw.jpg & annotated.jpg",
@@ -108,9 +164,18 @@ SCENES: list[DemoScene] = [
         key="ack",
         step_label="OPERATION 6 / 6",
         title="Operator Acknowledge, Audit Log & CSV Export",
-        narration=(
-            "Operation six: operator response and audit trail. "
-            "Acknowledging the intrusion alert, logging every action, and exporting the report to C S V."
+        narration_en=(
+            "Finally, the security operator reviews the evidence snapshot, "
+            "acknowledges the alert with notes, and every step is saved in the searchable audit log, "
+            "ready to export whenever a report is needed."
+        ),
+        narration_hi=(
+            "आखिर में, सिक्योरिटी ऑपरेटर तस्वीर देखकर अलर्ट को एकनॉलेज करता है और नोट्स जोड़ता है। "
+            "हर एक गतिविधि ऑडिट लॉग में दर्ज हो जाती है, जिसे कभी भी रिपोर्ट के लिए एक्सपोर्ट किया जा सकता है।"
+        ),
+        caption_hi_roman=(
+            "Aakhir mein security operator snapshot dekhkar alert acknowledge karta hai. "
+            "Har action audit log mein save hota hai aur CSV report ke roop mein export kiya ja sakta hai."
         ),
         bullets=[
             "PATCH /api/v1/events/{id} -> Status: ACKNOWLEDGED",
@@ -122,10 +187,16 @@ SCENES: list[DemoScene] = [
 ]
 
 
-async def _synthesize_edge_tts(text: str, out_mp3: Path, voice: str = "en-US-AriaNeural") -> None:
+async def _synthesize_edge_tts(
+    text: str,
+    out_mp3: Path,
+    voice: str,
+    rate: str = "-3%",
+    pitch: str = "+0Hz",
+) -> None:
     import edge_tts
 
-    communicate = edge_tts.Communicate(text, voice=voice)
+    communicate = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch)
     await communicate.save(str(out_mp3))
 
 
@@ -141,11 +212,18 @@ def _synthesize_windows_sapi(text: str, out_wav: Path) -> None:
     subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], check=True)
 
 
-def synthesize_audio_segment(text: str, out_wav: Path, ffmpeg_exe: str) -> float:
-    """Synthesize AI voice narration to WAV and return its duration in seconds."""
+def synthesize_audio_segment(
+    text: str,
+    out_wav: Path,
+    ffmpeg_exe: str,
+    *,
+    voice: str,
+    rate: str = "-3%",
+) -> float:
+    """Synthesize natural neural voice narration to normalized 44.1kHz mono WAV."""
     mp3_path = out_wav.with_suffix(".mp3")
     try:
-        asyncio.run(_synthesize_edge_tts(text, mp3_path))
+        asyncio.run(_synthesize_edge_tts(text, mp3_path, voice=voice, rate=rate))
         subprocess.run(
             [ffmpeg_exe, "-y", "-i", str(mp3_path), "-ar", "44100", "-ac", "1", str(out_wav)],
             check=True,
@@ -163,6 +241,51 @@ def synthesize_audio_segment(text: str, out_wav: Path, ffmpeg_exe: str) -> float
                 stderr=subprocess.DEVNULL,
             )
             shutil.move(str(normalized), str(out_wav))
+
+    with wave.open(str(out_wav), "rb") as wf:
+        return wf.getnframes() / float(wf.getframerate())
+
+
+def _concat_wav_with_pause(
+    wav_parts: list[Path],
+    out_wav: Path,
+    ffmpeg_exe: str,
+    pause_seconds: float = 0.45,
+) -> float:
+    """Join WAV clips with a short natural pause between languages."""
+    if len(wav_parts) == 1:
+        shutil.copyfile(wav_parts[0], out_wav)
+    else:
+        silence_wav = out_wav.with_name(f"silence_{out_wav.name}")
+        subprocess.run(
+            [
+                ffmpeg_exe,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=44100:cl=mono",
+                "-t",
+                f"{pause_seconds:.2f}",
+                str(silence_wav),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        list_file = out_wav.with_name(f"list_{out_wav.stem}.txt")
+        entries: list[str] = []
+        for idx, part in enumerate(wav_parts):
+            entries.append(f"file '{part.as_posix()}'")
+            if idx < len(wav_parts) - 1:
+                entries.append(f"file '{silence_wav.as_posix()}'")
+        list_file.write_text("\n".join(entries), encoding="utf-8")
+        subprocess.run(
+            [ffmpeg_exe, "-y", "-f", "concat", "-safe", "0", "-i", str(list_file), "-c", "copy", str(out_wav)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
     with wave.open(str(out_wav), "rb") as wf:
         return wf.getnframes() / float(wf.getframerate())
@@ -211,6 +334,8 @@ def _render_scene_frame(
     frame_idx: int,
     total_frames: int,
     cam_preview: np.ndarray,
+    caption_label: str,
+    caption_text: str,
 ) -> np.ndarray:
     canvas = np.full((HEIGHT, WIDTH, 3), (15, 23, 42), dtype=np.uint8)
 
@@ -249,23 +374,34 @@ def _render_scene_frame(
     )
 
     # Bottom narration caption bar
-    cv2.rectangle(canvas, (32, 584), (WIDTH - 32, 692), (17, 24, 39), -1)
-    cv2.rectangle(canvas, (32, 584), (WIDTH - 32, 692), (51, 65, 85), 1)
-    cv2.putText(canvas, "AI VOICE NARRATION", (52, 610), cv2.FONT_HERSHEY_SIMPLEX, 0.48, scene.accent_bgr, 1, cv2.LINE_AA)
-    _draw_wrapped_text(canvas, scene.narration, (52, 640), WIDTH - 104, 0.56, (226, 232, 240), 1, 26)
+    cv2.rectangle(canvas, (32, 584), (WIDTH - 32, 696), (17, 24, 39), -1)
+    cv2.rectangle(canvas, (32, 584), (WIDTH - 32, 696), (51, 65, 85), 1)
+    cv2.putText(canvas, caption_label, (52, 608), cv2.FONT_HERSHEY_SIMPLEX, 0.48, scene.accent_bgr, 1, cv2.LINE_AA)
+    _draw_wrapped_text(canvas, caption_text, (52, 636), WIDTH - 104, 0.54, (226, 232, 240), 1, 25)
 
     return canvas
 
 
-def build_narrated_demo_video(output_path: Path | None = None) -> Path:
-    """Generate an HD demo walkthrough video with AI-generated voiceover for every operation."""
+def build_narrated_demo_video(
+    output_path: Path | None = None,
+    *,
+    lang: str = "both",
+) -> Path:
+    """Generate an HD demo walkthrough video with natural English, Hindi, or bilingual voiceover."""
     import imageio_ffmpeg
 
+    if lang not in ("en", "hi", "both"):
+        raise ValueError("lang must be 'en', 'hi', or 'both'")
+
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-    target_mp4 = output_path or (ROOT_DIR / "sample_videos" / "sentrix_demo_narrated.mp4")
+    default_names = {
+        "en": "sentrix_demo_narrated_en.mp4",
+        "hi": "sentrix_demo_narrated_hi.mp4",
+        "both": "sentrix_demo_narrated.mp4",
+    }
+    target_mp4 = output_path or (ROOT_DIR / "sample_videos" / default_names[lang])
     target_mp4.parent.mkdir(parents=True, exist_ok=True)
 
-    # Load synthetic camera frames from demo.avi
     demo_avi = ROOT_DIR / "sample_videos" / "demo.avi"
     cap = cv2.VideoCapture(str(demo_avi))
     raw_frames: list[np.ndarray] = []
@@ -312,11 +448,34 @@ def build_narrated_demo_video(output_path: Path | None = None) -> Path:
         try:
             for idx, scene in enumerate(SCENES):
                 seg_wav = tmp_dir / f"scene_{idx}.wav"
-                duration_s = synthesize_audio_segment(scene.narration, seg_wav, ffmpeg_exe)
-                padded_s = duration_s + 0.6
-                frame_count = max(15, int(round(padded_s * FPS)))
+                en_dur = 0.0
+                hi_dur = 0.0
 
-                # Pad audio with silence to match exact frame count duration
+                if lang == "en":
+                    en_dur = synthesize_audio_segment(
+                        scene.narration_en, seg_wav, ffmpeg_exe, voice=ENGLISH_VOICE, rate="-2%"
+                    )
+                    total_dur = en_dur
+                elif lang == "hi":
+                    hi_dur = synthesize_audio_segment(
+                        scene.narration_hi, seg_wav, ffmpeg_exe, voice=HINDI_VOICE, rate="-3%"
+                    )
+                    total_dur = hi_dur
+                else:
+                    en_wav = tmp_dir / f"scene_{idx}_en.wav"
+                    hi_wav = tmp_dir / f"scene_{idx}_hi.wav"
+                    en_dur = synthesize_audio_segment(
+                        scene.narration_en, en_wav, ffmpeg_exe, voice=ENGLISH_VOICE, rate="-2%"
+                    )
+                    hi_dur = synthesize_audio_segment(
+                        scene.narration_hi, hi_wav, ffmpeg_exe, voice=HINDI_VOICE, rate="-3%"
+                    )
+                    total_dur = _concat_wav_with_pause([en_wav, hi_wav], seg_wav, ffmpeg_exe, pause_seconds=0.45)
+
+                padded_s = total_dur + 0.55
+                frame_count = max(15, int(round(padded_s * FPS)))
+                en_frames = int(round((en_dur + 0.3) * FPS)) if lang == "both" else frame_count
+
                 padded_wav = tmp_dir / f"scene_{idx}_padded.wav"
                 exact_dur = frame_count / float(FPS)
                 subprocess.run(
@@ -344,7 +503,22 @@ def build_narrated_demo_video(output_path: Path | None = None) -> Path:
                         preview = annotate_frame(raw_frames[0], [], engine, [])
                     else:
                         preview = annotated_frames[min(f_i % len(annotated_frames), len(annotated_frames) - 1)]
-                    writer.write(_render_scene_frame(scene, f_i, frame_count, preview))
+
+                    if lang == "en":
+                        c_label = "ENGLISH NARRATION"
+                        c_text = scene.narration_en
+                    elif lang == "hi":
+                        c_label = "HINDI NARRATION (HINGLISH CAPTIONS)"
+                        c_text = scene.caption_hi_roman
+                    else:
+                        if f_i < en_frames:
+                            c_label = "ENGLISH + HINDI VOICEOVER  [EN]"
+                            c_text = scene.narration_en
+                        else:
+                            c_label = "ENGLISH + HINDI VOICEOVER  [HI]"
+                            c_text = scene.caption_hi_roman
+
+                    writer.write(_render_scene_frame(scene, f_i, frame_count, preview, c_label, c_text))
         finally:
             writer.release()
 
@@ -388,6 +562,22 @@ def build_narrated_demo_video(output_path: Path | None = None) -> Path:
     return target_mp4
 
 
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate natural English & Hindi narrated Sentrix AI demo videos.")
+    parser.add_argument(
+        "--lang",
+        choices=["en", "hi", "both", "all"],
+        default="all",
+        help="Language variant to generate (default: all -> en, hi, and bilingual both)",
+    )
+    args = parser.parse_args(argv)
+
+    targets = ["en", "hi", "both"] if args.lang == "all" else [args.lang]
+    for target in targets:
+        out = build_narrated_demo_video(lang=target)
+        print(f"Generated [{target}]: {out} ({out.stat().st_size} bytes)")
+    return 0
+
+
 if __name__ == "__main__":
-    out = build_narrated_demo_video()
-    print(f"Narrated demo video generated: {out} ({out.stat().st_size} bytes)")
+    raise SystemExit(main())

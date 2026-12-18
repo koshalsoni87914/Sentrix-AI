@@ -86,7 +86,10 @@ export function CamerasPage() {
           confidence_threshold: confidenceThreshold,
           is_enabled: isEnabled,
         })
-        speakOperation(`Camera ${name.trim()} added and stream worker started.`)
+        speakOperation({
+          en: `Camera ${name.trim()} has been added and live monitoring has started.`,
+          hi: `कैमरा ${name.trim()} जोड़ दिया गया है और लाइव मॉनिटरिंग शुरू हो गई है।`,
+        })
       }
       resetForm()
       await loadCameras()
@@ -105,8 +108,14 @@ export function CamerasPage() {
       setTestResults((prev) => ({ ...prev, [camId]: res }))
       speakOperation(
         res.success
-          ? `Camera connection succeeded at ${res.width} by ${res.height} resolution.`
-          : 'Camera connection test failed.',
+          ? {
+              en: `Camera connection succeeded at ${res.width} by ${res.height} resolution.`,
+              hi: `कैमरे का कनेक्शन सफल रहा, और वीडियो रेज़ोल्यूशन ${res.width} बाय ${res.height} है।`,
+            }
+          : {
+              en: 'Camera connection test failed. Please check the stream link.',
+              hi: 'कैमरे का कनेक्शन टेस्ट असफल रहा। कृपया स्ट्रीम लिंक जांचें।',
+            },
       )
       await loadCameras()
     } catch (err) {
