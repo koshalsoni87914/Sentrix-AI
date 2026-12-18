@@ -9,7 +9,10 @@ import type {
   EventUpdate,
   IntrusionEvent,
   LoginRequest,
+  NotificationSetting,
+  NotificationSettingInput,
   PaginatedResponse,
+  RetentionSettings,
   Severity,
   TokenResponse,
   User,
@@ -68,6 +71,12 @@ export const camerasApi = {
     const { data } = await apiClient.get<CameraHealth>(`/cameras/${id}/health`)
     return data
   },
+  async fetchSnapshotBlob(id: string): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>(`/cameras/${id}/snapshot`, {
+      responseType: 'blob',
+    })
+    return data
+  },
 }
 
 export const zonesApi = {
@@ -112,6 +121,13 @@ export const eventsApi = {
     const { data } = await apiClient.patch<IntrusionEvent>(`/events/${id}`, payload)
     return data
   },
+  async exportCsv(filters?: EventFilters): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>('/events/export.csv', {
+      params: filters,
+      responseType: 'blob',
+    })
+    return data
+  },
 }
 
 export interface LogFilters {
@@ -148,5 +164,28 @@ export const usersApi = {
   },
   async remove(id: string): Promise<void> {
     await apiClient.delete(`/users/${id}`)
+  },
+}
+
+export const settingsApi = {
+  async listNotifications(): Promise<NotificationSetting[]> {
+    const { data } = await apiClient.get<NotificationSetting[]>('/settings/notifications')
+    return data
+  },
+  async saveNotifications(settings: NotificationSettingInput[]): Promise<NotificationSetting[]> {
+    const { data } = await apiClient.put<NotificationSetting[]>('/settings/notifications', {
+      settings,
+    })
+    return data
+  },
+  async getRetention(): Promise<RetentionSettings> {
+    const { data } = await apiClient.get<RetentionSettings>('/settings/retention')
+    return data
+  },
+  async updateRetention(retentionDays: number): Promise<RetentionSettings> {
+    const { data } = await apiClient.put<RetentionSettings>('/settings/retention', {
+      retention_days: retentionDays,
+    })
+    return data
   },
 }

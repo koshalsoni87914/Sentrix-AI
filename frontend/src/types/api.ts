@@ -174,6 +174,17 @@ export interface NotificationSetting {
   min_severity: Severity
 }
 
+export interface NotificationSettingInput {
+  channel: NotificationChannel
+  target: string
+  is_enabled: boolean
+  min_severity: Severity
+}
+
+export interface RetentionSettings {
+  retention_days: number
+}
+
 export interface LiveAlertPayload {
   type: 'intrusion.alert'
   event: {

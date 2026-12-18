@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAlertsWebSocket } from '../hooks/useAlertsWebSocket'
 import { useAlertStore, type WsConnectionStatus } from '../store/alertStore'
 import { useAuthStore } from '../store/authStore'
-import type { UserRole } from '../types/api'
+import type { LiveAlertPayload, UserRole } from '../types/api'
+import { SeverityBadge } from './ui'
 
 interface NavItem {
   to: string
@@ -121,11 +122,23 @@ export function AppLayout() {
   useAlertsWebSocket()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [globalToast, setGlobalToast] = useState<LiveAlertPayload['event'] | null>(null)
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const wsStatus = useAlertStore((s) => s.wsStatus)
+  const recentAlerts = useAlertStore((s) => s.recentAlerts)
+  const lastAlertIdRef = useRef<string | null>(recentAlerts[0]?.id ?? null)
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    const newest = recentAlerts[0]
+    if (!newest || newest.id === lastAlertIdRef.current) return
+    lastAlertIdRef.current = newest.id
+    setGlobalToast(newest)
+    const timer = window.setTimeout(() => setGlobalToast(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [recentAlerts])
 
   const visibleNav = NAV_ITEMS.filter((item) => (user ? item.roles.includes(user.role) : false))
   const activeItem = visibleNav.find((item) => item.to === location.pathname)
@@ -259,6 +272,27 @@ export function AppLayout() {
         <main className="flex-1 p-4 sm:p-6 overflow-x-hidden">
           <Outlet />
         </main>
+
+        {globalToast && (
+          <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 border border-rose-500/50 rounded-xl p-3.5 shadow-2xl flex items-start gap-3">
+            <SeverityBadge severity={globalToast.severity} />
+            <div className="min-w-0 flex-1 text-xs">
+              <div className="font-semibold text-slate-100 truncate">
+                {globalToast.camera_name} • {globalToast.zone_name}
+              </div>
+              <div className="text-slate-400 mt-0.5">
+                Intrusion Track #{globalToast.track_id}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGlobalToast(null)}
+              className="text-xs text-slate-400 hover:text-slate-100"
+            >
+              ✕
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
