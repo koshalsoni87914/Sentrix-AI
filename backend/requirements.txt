@@ -13,6 +13,7 @@ python-multipart
 minio
 websockets
 ultralytics
+lap
 torch
 torchvision
 opencv-python-headless
