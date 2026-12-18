@@ -24,3 +24,5 @@ httpx
 prometheus-client
 pytest
 pytest-asyncio
+pypdf
+reportlab

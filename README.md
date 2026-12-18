@@ -79,14 +79,11 @@ npm run dev
 
 Then open `http://localhost:5173` and sign in with `admin@sentrix.ai` / `ChangeMe123!`. Use the **Voice: EN + हिन्दी / English / हिन्दी / Off** selector in the top bar for live bilingual voice narration of each security operation.
 
-7. **Watch or regenerate the narrated walkthrough videos (`sample_videos/`):**
-   - `sample_videos/sentrix_demo_narrated.mp4` — Bilingual English + Hindi (`en-US-AvaMultilingualNeural` + `hi-IN-SwaraNeural`)
-   - `sample_videos/sentrix_demo_narrated_en.mp4` — English only
-   - `sample_videos/sentrix_demo_narrated_hi.mp4` — Hindi only
+7. **Watch or regenerate the combined English + Hindi narrated walkthrough video (`sample_videos/sentrix_demo_narrated.mp4`):**
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m app.core.generate_narrated_demo --lang all
+.\.venv\Scripts\python.exe -m app.core.generate_narrated_demo --lang both
 ```
 
 ## Repository Structure
