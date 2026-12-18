@@ -19,6 +19,7 @@ from app.core.database import Base, get_db
 from app.core.demo_setup import generate_sample_video, generate_sample_zones_json, setup_demo_database
 from app.models.camera import Camera
 from app.services import alerts as alerts_mod
+from app.services import retention as retention_mod
 from app.services import storage as storage_mod
 from app.services.storage import StorageService
 from app.workers import camera_manager as cm_mod
@@ -155,6 +156,7 @@ def configure_local_demo(
     main_mod.app.dependency_overrides[get_db] = override_get_db
     db_mod.SessionLocal = DemoSessionLocal
     alerts_mod.SessionLocal = DemoSessionLocal
+    retention_mod.SessionLocal = DemoSessionLocal
     storage_mod.storage_service = local_store
     events_api.storage_service = local_store
     cm_mod.camera_manager = demo_manager
