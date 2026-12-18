@@ -48,6 +48,7 @@ class CameraManager:
         tracker_factory: Callable[[float], Any] | None = None,
         storage: StorageService | None = None,
         stream_hub: CameraStreamHub | None = None,
+        loop_files: bool = False,
     ) -> None:
         self.session_factory = session_factory
         self.tracker_factory = tracker_factory or (
@@ -55,6 +56,7 @@ class CameraManager:
         )
         self.storage = storage or storage_service
         self.stream_hub = stream_hub or camera_stream_hub
+        self.loop_files = loop_files
         self._handles: dict[UUID, _WorkerHandle] = {}
         self._health: dict[UUID, CameraRuntimeHealth] = {}
         self._lock = Lock()
@@ -180,6 +182,7 @@ class CameraManager:
             tracker=tracker,
             zone_engine=engine,
             inference_fps=fps,
+            loop=self.loop_files,
         )
 
         # Wrap process_frame to record per-frame inference latency in Prometheus

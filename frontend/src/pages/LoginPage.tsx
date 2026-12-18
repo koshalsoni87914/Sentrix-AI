@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
 import { useAuthStore } from '../store/authStore'
+import { speakOperation } from '../utils/voice'
 
 export function LoginPage() {
   const user = useAuthStore((s) => s.user)
@@ -26,6 +27,7 @@ export function LoginPage() {
     setError(null)
     try {
       await login(email.trim(), password)
+      speakOperation('Welcome to Sentrix AI Security Console. Monitoring active.')
       navigate(redirectTo, { replace: true })
     } catch (err) {
       if (axios.isAxiosError(err)) {

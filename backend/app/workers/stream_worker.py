@@ -97,6 +97,7 @@ class StreamWorker:
         initial_backoff: float = 1.0,
         max_backoff: float = 30.0,
         max_reconnects: int | None = None,
+        loop: bool = False,
     ) -> None:
         self.source = source
         self.tracker = tracker
@@ -105,6 +106,7 @@ class StreamWorker:
         self.initial_backoff = initial_backoff
         self.max_backoff = max_backoff
         self.max_reconnects = max_reconnects
+        self.loop = loop
         self.is_file_source = not source.lower().startswith(("rtsp://", "rtsps://", "http://", "https://"))
         self._stop_requested = False
 
@@ -143,7 +145,7 @@ class StreamWorker:
         backoff = self.initial_backoff
         reconnects = 0
         processed_frames = 0
-        use_pos_ts = self.is_file_source if use_video_timestamps is None else use_video_timestamps
+        use_pos_ts = (self.is_file_source and not self.loop) if use_video_timestamps is None else use_video_timestamps
         min_interval = 1.0 / self.inference_fps
 
         while not self._stop_requested:
@@ -207,12 +209,17 @@ class StreamWorker:
                     if max_frames is not None and processed_frames >= max_frames:
                         self._stop_requested = True
                         break
+
+                    if self.loop and self.is_file_source:
+                        time.sleep(min_interval)
             finally:
                 cap.release()
 
             if self._stop_requested:
                 break
             if stream_ended and self._is_valid_file_source():
+                if self.loop:
+                    continue
                 break
 
             if self.max_reconnects is not None and reconnects >= self.max_reconnects:

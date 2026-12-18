@@ -6,6 +6,7 @@ import { useAlertStore, type WsConnectionStatus } from '../store/alertStore'
 import { useAuthStore } from '../store/authStore'
 import type { LiveAlertPayload, UserRole } from '../types/api'
 import { SeverityBadge } from './ui'
+import { isVoiceNarratorEnabled, setVoiceNarratorEnabled, speakOperation } from '../utils/voice'
 
 interface NavItem {
   to: string
@@ -122,6 +123,7 @@ export function AppLayout() {
   useAlertsWebSocket()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => isVoiceNarratorEnabled())
   const [globalToast, setGlobalToast] = useState<LiveAlertPayload['event'] | null>(null)
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
@@ -136,9 +138,22 @@ export function AppLayout() {
     if (!newest || newest.id === lastAlertIdRef.current) return
     lastAlertIdRef.current = newest.id
     setGlobalToast(newest)
+    speakOperation(
+      `Warning. ${newest.severity} severity intrusion detected on ${newest.camera_name} in ${newest.zone_name}. Track ID ${newest.track_id}.`,
+      'high',
+    )
     const timer = window.setTimeout(() => setGlobalToast(null), 5000)
     return () => window.clearTimeout(timer)
   }, [recentAlerts])
+
+  const handleToggleVoice = () => {
+    const next = !voiceEnabled
+    setVoiceEnabled(next)
+    setVoiceNarratorEnabled(next)
+    if (next) {
+      speakOperation('AI voice narration enabled.', 'high')
+    }
+  }
 
   const visibleNav = NAV_ITEMS.filter((item) => (user ? item.roles.includes(user.role) : false))
   const activeItem = visibleNav.find((item) => item.to === location.pathname)
@@ -235,6 +250,21 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
+            {/* Voice Narrator Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleVoice}
+              title="Toggle AI voice narration for security operations"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-colors ${
+                voiceEnabled
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'bg-slate-800 text-slate-400 border-slate-700'
+              }`}
+            >
+              <span className="hidden sm:inline">{voiceEnabled ? 'Voice On' : 'Voice Off'}</span>
+              <span className="sm:hidden">{voiceEnabled ? '🔊' : '🔇'}</span>
+            </button>
+
             {/* Live WS connection indicator */}
             <div
               data-testid="ws-status-indicator"

@@ -12,6 +12,7 @@ import {
 import { useAlertStore } from '../store/alertStore'
 import type { Camera, LiveAlertPayload } from '../types/api'
 import { extractErrorMessage, formatTimestamp, playAlertTone } from '../utils/helpers'
+import { speakOperation } from '../utils/voice'
 
 export function LiveViewPage() {
   const recentAlerts = useAlertStore((s) => s.recentAlerts)
@@ -63,6 +64,7 @@ export function LiveViewPage() {
     setAckingId(eventId)
     try {
       await eventsApi.update(eventId, { status: 'acknowledged' })
+      speakOperation('Live alert acknowledged.')
       useAlertStore.setState((state) => ({
         recentAlerts: state.recentAlerts.map((a) =>
           a.id === eventId ? { ...a, status: 'acknowledged' } : a,

@@ -48,6 +48,8 @@ frontend/.vite/
 /grafana_data/
 *.log
 /logs/
+*.db
+.demo_storage/
 
 # OS & Editors
 .DS_Store

@@ -11,6 +11,7 @@ import {
 import { useAuthStore } from '../store/authStore'
 import type { Camera, EventStatus, IntrusionEvent, Severity, Zone } from '../types/api'
 import { downloadBlob, extractErrorMessage, formatTimestamp } from '../utils/helpers'
+import { speakOperation } from '../utils/voice'
 
 export function AlertsPage() {
   const user = useAuthStore((s) => s.user)
@@ -91,6 +92,7 @@ export function AlertsPage() {
         status: nextStatus,
         ...(notes !== undefined ? { notes } : {}),
       })
+      speakOperation(`Alert marked as ${nextStatus.replace('_', ' ')}.`)
       setEvents((prev) => prev.map((ev) => (ev.id === eventId ? updated : ev)))
       if (selectedEvent?.id === eventId) {
         setSelectedEvent(updated)
@@ -108,6 +110,7 @@ export function AlertsPage() {
     try {
       const blob = await eventsApi.exportCsv(buildFilterParams(false))
       downloadBlob(blob, 'sentrix_events.csv')
+      speakOperation('Intrusion events exported to CSV.')
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to export CSV'))
     } finally {

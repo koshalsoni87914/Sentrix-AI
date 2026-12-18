@@ -4,6 +4,7 @@ import { camerasApi, zonesApi } from '../api/endpoints'
 import { EmptyState, ErrorBanner, LoadingState, SeverityBadge } from '../components/ui'
 import type { Camera, Severity, Zone } from '../types/api'
 import { extractErrorMessage } from '../utils/helpers'
+import { speakOperation } from '../utils/voice'
 
 const SEVERITY_COLORS: Record<Severity, string> = {
   low: '#38bdf8',
@@ -279,6 +280,7 @@ export function ZonesPage() {
           dwell_seconds: dwellSeconds,
           is_enabled: isEnabled,
         })
+        speakOperation(`Restricted zone ${name.trim()} updated.`)
       } else {
         await zonesApi.create({
           camera_id: selectedCameraId,
@@ -289,6 +291,7 @@ export function ZonesPage() {
           dwell_seconds: dwellSeconds,
           is_enabled: isEnabled,
         })
+        speakOperation(`Restricted zone ${name.trim()} created with ${severity} severity.`)
       }
       resetForm()
       await loadZones(selectedCameraId)

@@ -65,6 +65,27 @@ cd backend
 python -m app.workers.run_demo --source ../sample_videos/demo.avi --zones ../sample_videos/zones.json --no-display
 ```
 
+6. **Run full-stack local demo without Docker (SQLite + OpenCV motion tracker + local snapshots + live AI Voice Narrator):**
+
+```powershell
+# Terminal 1 (Backend + looping sample camera worker)
+cd backend
+.\.venv\Scripts\python.exe -m app.core.local_demo
+
+# Terminal 2 (Frontend UI)
+cd frontend
+npm run dev
+```
+
+Then open `http://localhost:5173` and sign in with `admin@sentrix.ai` / `ChangeMe123!`. Use the **Voice On / Voice Off** toggle in the top bar for live AI voice narration of each security operation.
+
+7. **Watch or regenerate the AI-narrated walkthrough video (`sample_videos/sentrix_demo_narrated.mp4`):**
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.core.generate_narrated_demo
+```
+
 ## Repository Structure
 
 ```text

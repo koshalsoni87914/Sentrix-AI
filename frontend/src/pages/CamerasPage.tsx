@@ -9,6 +9,7 @@ import {
 } from '../components/ui'
 import type { Camera, CameraConnectionTestResponse } from '../types/api'
 import { extractErrorMessage, formatTimestamp } from '../utils/helpers'
+import { speakOperation } from '../utils/voice'
 
 export function CamerasPage() {
   const [cameras, setCameras] = useState<Camera[]>([])
@@ -85,6 +86,7 @@ export function CamerasPage() {
           confidence_threshold: confidenceThreshold,
           is_enabled: isEnabled,
         })
+        speakOperation(`Camera ${name.trim()} added and stream worker started.`)
       }
       resetForm()
       await loadCameras()
@@ -101,6 +103,11 @@ export function CamerasPage() {
     try {
       const res = await camerasApi.testConnection(camId)
       setTestResults((prev) => ({ ...prev, [camId]: res }))
+      speakOperation(
+        res.success
+          ? `Camera connection succeeded at ${res.width} by ${res.height} resolution.`
+          : 'Camera connection test failed.',
+      )
       await loadCameras()
     } catch (err) {
       setError(extractErrorMessage(err, 'Connection test failed'))

@@ -4,6 +4,7 @@ import { logsApi } from '../api/endpoints'
 import { EmptyState, ErrorBanner, LoadingState } from '../components/ui'
 import type { ActivityLog } from '../types/api'
 import { downloadBlob, extractErrorMessage, formatTimestamp } from '../utils/helpers'
+import { speakOperation } from '../utils/voice'
 
 export function ActivityLogPage() {
   const [logs, setLogs] = useState<ActivityLog[]>([])
@@ -72,6 +73,7 @@ export function ActivityLogPage() {
         ),
       ]
       downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), 'activity_logs.csv')
+      speakOperation('Activity audit logs exported to CSV.')
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to export activity logs'))
     }
