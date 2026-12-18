@@ -1,4 +1,6 @@
 import asyncio
+from collections import defaultdict
+from threading import Lock
 from typing import Any
 from uuid import UUID
 
@@ -7,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_token
+from app.models.camera import Camera
+from app.models.enums import UserRole
 from app.models.user import User
 
 ws_router = APIRouter()
@@ -50,7 +54,77 @@ class AlertWebSocketHub:
         return len(self._connections)
 
 
+class CameraStreamHub:
+    """Manages per-camera WebSocket subscribers for live annotated JPEG frames."""
+
+    def __init__(self) -> None:
+        self._subscribers: dict[UUID, set[WebSocket]] = defaultdict(set)
+        self._lock = Lock()
+        self._loop: asyncio.AbstractEventLoop | None = None
+
+    def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
+        """Bind the running FastAPI asyncio event loop for threadsafe frame publishing."""
+        self._loop = loop
+
+    def has_subscribers(self, camera_id: UUID) -> bool:
+        """Thread-safe check used by worker threads before encoding JPEG frames."""
+        with self._lock:
+            return len(self._subscribers.get(camera_id, ())) > 0
+
+    def subscriber_count(self, camera_id: UUID) -> int:
+        with self._lock:
+            return len(self._subscribers.get(camera_id, ()))
+
+    async def connect(self, camera_id: UUID, websocket: WebSocket) -> None:
+        await websocket.accept()
+        with self._lock:
+            self._subscribers[camera_id].add(websocket)
+
+    async def disconnect(self, camera_id: UUID, websocket: WebSocket) -> None:
+        with self._lock:
+            subs = self._subscribers.get(camera_id)
+            if subs is not None:
+                subs.discard(websocket)
+                if not subs:
+                    self._subscribers.pop(camera_id, None)
+
+    async def broadcast_frame(self, camera_id: UUID, jpeg_bytes: bytes) -> None:
+        """Send an annotated JPEG frame as binary WebSocket message to camera subscribers."""
+        with self._lock:
+            clients = list(self._subscribers.get(camera_id, ()))
+
+        if not clients:
+            return
+
+        stale: list[WebSocket] = []
+        for ws in clients:
+            try:
+                await ws.send_bytes(jpeg_bytes)
+            except Exception:
+                stale.append(ws)
+
+        if stale:
+            with self._lock:
+                subs = self._subscribers.get(camera_id)
+                if subs is not None:
+                    for ws in stale:
+                        subs.discard(ws)
+                    if not subs:
+                        self._subscribers.pop(camera_id, None)
+
+    def publish_frame_threadsafe(self, camera_id: UUID, jpeg_bytes: bytes) -> None:
+        """Schedule frame broadcast from a synchronous StreamWorker thread."""
+        if not self.has_subscribers(camera_id):
+            return
+        if self._loop is not None and not self._loop.is_closed():
+            asyncio.run_coroutine_threadsafe(
+                self.broadcast_frame(camera_id, jpeg_bytes),
+                self._loop,
+            )
+
+
 ws_hub = AlertWebSocketHub()
+camera_stream_hub = CameraStreamHub()
 
 
 def _extract_ws_token(websocket: WebSocket) -> str | None:
@@ -94,9 +168,35 @@ async def alerts_websocket(
     await ws_hub.connect(websocket)
     try:
         while True:
-            # Keep connection open and ignore/ack client heartbeats
             await websocket.receive_text()
     except WebSocketDisconnect:
         await ws_hub.disconnect(websocket)
     except Exception:
         await ws_hub.disconnect(websocket)
+
+
+@ws_router.websocket("/ws/camera/{camera_id}")
+async def camera_live_websocket(
+    camera_id: UUID,
+    websocket: WebSocket,
+    db: Session = Depends(get_db),
+) -> None:
+    """Authenticated, role-checked WebSocket streaming annotated JPEG frames for one camera."""
+    user = authenticate_websocket(websocket, db)
+    if user is None or user.role not in (UserRole.ADMIN, UserRole.SECURITY_OPERATOR):
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    camera = db.get(Camera, camera_id)
+    if camera is None:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    await camera_stream_hub.connect(camera_id, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        await camera_stream_hub.disconnect(camera_id, websocket)
+    except Exception:
+        await camera_stream_hub.disconnect(camera_id, websocket)

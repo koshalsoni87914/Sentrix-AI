@@ -17,10 +17,11 @@ from app.models.camera import Camera
 from app.models.zone import Zone
 from app.services.activity import log_activity
 from app.services.alerts import record_intrusion_event
-from app.services.storage import StorageService, storage_service
+from app.services.storage import StorageService, encode_jpeg, storage_service
 from app.workers.stream_worker import StreamWorker
 from app.workers.tracker import PersonTracker
 from app.workers.zone_engine import IntrusionEvent, ZoneConfig, ZoneEngine
+from app.ws.hub import CameraStreamHub, camera_stream_hub
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,12 @@ class _WorkerHandle:
     thread: Thread
 
 
+@dataclass
+class CameraRuntimeHealth:
+    fps: float = 0.0
+    last_frame_at: datetime | None = None
+
+
 class CameraManager:
     """Lifecycle manager running one StreamWorker per enabled camera."""
 
@@ -39,13 +46,16 @@ class CameraManager:
         session_factory: sessionmaker[Session] | Callable[[], Session] = SessionLocal,
         tracker_factory: Callable[[float], Any] | None = None,
         storage: StorageService | None = None,
+        stream_hub: CameraStreamHub | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.tracker_factory = tracker_factory or (
             lambda conf: PersonTracker(confidence_threshold=conf)
         )
         self.storage = storage or storage_service
+        self.stream_hub = stream_hub or camera_stream_hub
         self._handles: dict[UUID, _WorkerHandle] = {}
+        self._health: dict[UUID, CameraRuntimeHealth] = {}
         self._lock = Lock()
         self._running = False
 
@@ -57,6 +67,14 @@ class CameraManager:
     def active_camera_ids(self) -> list[UUID]:
         with self._lock:
             return list(self._handles.keys())
+
+    def get_camera_health(self, camera_id: UUID) -> CameraRuntimeHealth:
+        """Return live measured FPS and last frame timestamp for a camera."""
+        with self._lock:
+            health = self._health.get(camera_id)
+            if health is None:
+                return CameraRuntimeHealth()
+            return CameraRuntimeHealth(fps=health.fps, last_frame_at=health.last_frame_at)
 
     def start_all(self) -> None:
         """Load all enabled cameras from DB and start a StreamWorker for each."""
@@ -87,6 +105,8 @@ class CameraManager:
         """Stop the StreamWorker for a specific camera if running."""
         with self._lock:
             handle = self._handles.pop(camera_id, None)
+            if camera_id in self._health:
+                self._health[camera_id].fps = 0.0
         if handle is not None:
             handle.worker.stop()
             handle.thread.join(timeout=2.0)
@@ -162,13 +182,44 @@ class CameraManager:
         )
 
         last_heartbeat = 0.0
+        last_frame_mono: float | None = None
+        last_stream_sent = 0.0
+        smoothed_fps = 0.0
 
-        def handle_frame(_annotated, _tracks, _events) -> bool:
-            nonlocal last_heartbeat
+        def handle_frame(annotated, _tracks, _events) -> bool:
+            nonlocal last_heartbeat, last_frame_mono, last_stream_sent, smoothed_fps
             now_mono = time.monotonic()
+            now_utc = datetime.now(timezone.utc)
+
+            if last_frame_mono is not None:
+                dt = max(now_mono - last_frame_mono, 1e-4)
+                inst_fps = 1.0 / dt
+                smoothed_fps = inst_fps if smoothed_fps == 0.0 else (0.7 * smoothed_fps + 0.3 * inst_fps)
+            else:
+                smoothed_fps = fps
+            last_frame_mono = now_mono
+
+            with self._lock:
+                self._health[camera_id] = CameraRuntimeHealth(
+                    fps=round(smoothed_fps, 2),
+                    last_frame_at=now_utc,
+                )
+
             if now_mono - last_heartbeat >= 5.0:
                 last_heartbeat = now_mono
-                self._update_camera_status(camera_id, "online", datetime.now(timezone.utc))
+                self._update_camera_status(camera_id, "online", now_utc)
+
+            # Only JPEG-encode and push frames when at least one WebSocket client is subscribed
+            if self.stream_hub.has_subscribers(camera_id):
+                min_stream_interval = 1.0 / max(1.0, float(settings.LIVE_STREAM_FPS))
+                if (now_mono - last_stream_sent) >= min_stream_interval:
+                    last_stream_sent = now_mono
+                    try:
+                        jpeg_bytes = encode_jpeg(annotated, quality=settings.LIVE_JPEG_QUALITY)
+                        self.stream_hub.publish_frame_threadsafe(camera_id, jpeg_bytes)
+                    except Exception as exc:
+                        logger.warning("Failed encoding live frame for camera %s: %s", camera_id, exc)
+
             return True
 
         def handle_event(event: IntrusionEvent, raw_frame, annotated_frame) -> None:
@@ -192,6 +243,9 @@ class CameraManager:
             except Exception as exc:
                 logger.exception("StreamWorker crashed for camera %s: %s", camera_id, exc)
             finally:
+                with self._lock:
+                    if camera_id in self._health:
+                        self._health[camera_id].fps = 0.0
                 self._update_camera_status(camera_id, "offline")
 
         thread = Thread(target=_runner, name=f"camera-worker-{camera_id}", daemon=True)

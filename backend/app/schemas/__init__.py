@@ -1,6 +1,12 @@
 from app.schemas.activity_log import ActivityLogCreate, ActivityLogRead, PaginatedActivityLogsResponse
 from app.schemas.auth import LoginRequest, RefreshRequest, TokenResponse
-from app.schemas.camera import CameraConnectionTestResponse, CameraCreate, CameraRead, CameraUpdate
+from app.schemas.camera import (
+    CameraConnectionTestResponse,
+    CameraCreate,
+    CameraHealthResponse,
+    CameraRead,
+    CameraUpdate,
+)
 from app.schemas.event import EventCreate, EventRead, EventUpdate, PaginatedEventsResponse
 from app.schemas.notification_setting import (
     NotificationSettingCreate,
@@ -20,6 +26,7 @@ __all__ = [
     "CameraCreate",
     "CameraRead",
     "CameraUpdate",
+    "CameraHealthResponse",
     "CameraConnectionTestResponse",
     "ZoneCreate",
     "ZoneRead",

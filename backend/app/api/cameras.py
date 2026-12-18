@@ -15,17 +15,20 @@ from app.models.user import User
 from app.schemas.camera import (
     CameraConnectionTestResponse,
     CameraCreate,
+    CameraHealthResponse,
     CameraRead,
     CameraUpdate,
 )
 from app.services.activity import log_activity
 from app.workers.camera_manager import camera_manager
+from app.ws.hub import camera_stream_hub
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 
 
 def _to_camera_read(camera: Camera) -> CameraRead:
     """Serialize a Camera ORM model while decrypting its stored stream URL."""
+    health = camera_manager.get_camera_health(camera.id)
     return CameraRead(
         id=camera.id,
         name=camera.name,
@@ -34,6 +37,8 @@ def _to_camera_read(camera: Camera) -> CameraRead:
         is_enabled=camera.is_enabled,
         status=camera.status,
         last_seen_at=camera.last_seen_at,
+        fps=health.fps,
+        last_frame_at=health.last_frame_at,
         inference_fps=camera.inference_fps,
         confidence_threshold=camera.confidence_threshold,
     )
@@ -224,6 +229,26 @@ def test_camera_connection(
     )
     db.commit()
     return result
+
+
+@router.get("/{camera_id}/health", response_model=CameraHealthResponse)
+def get_camera_health(
+    camera_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> CameraHealthResponse:
+    """Return live camera health status, measured FPS, last frame timestamp, and WS subscribers."""
+    camera = _get_camera_or_404(db, camera_id)
+    health = camera_manager.get_camera_health(camera.id)
+    return CameraHealthResponse(
+        camera_id=camera.id,
+        status=camera.status,
+        is_enabled=camera.is_enabled,
+        fps=health.fps,
+        last_frame_at=health.last_frame_at,
+        last_seen_at=camera.last_seen_at,
+        subscribers=camera_stream_hub.subscriber_count(camera.id),
+    )
 
 
 @router.get("/{camera_id}/snapshot")

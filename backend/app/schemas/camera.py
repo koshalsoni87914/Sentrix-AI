@@ -33,6 +33,18 @@ class CameraRead(CameraBase):
     id: UUID
     status: str
     last_seen_at: datetime | None = None
+    fps: float = 0.0
+    last_frame_at: datetime | None = None
+
+
+class CameraHealthResponse(BaseModel):
+    camera_id: UUID
+    status: str
+    is_enabled: bool
+    fps: float
+    last_frame_at: datetime | None = None
+    last_seen_at: datetime | None = None
+    subscribers: int = 0
 
 
 class CameraConnectionTestResponse(BaseModel):

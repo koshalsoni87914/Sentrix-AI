@@ -38,10 +38,12 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     ALERT_EMAIL_TO: str = ""
 
-    # Detection & Retention Defaults
+    # Detection, Live Stream & Retention Defaults
     DEFAULT_CONFIDENCE: float = 0.5
     DEFAULT_COOLDOWN_SECONDS: int = 60
     RETENTION_DAYS: int = 30
+    LIVE_STREAM_FPS: float = 8.0
+    LIVE_JPEG_QUALITY: int = 75
     ENABLE_STREAM_WORKERS: bool = True
 
     # Seed Defaults

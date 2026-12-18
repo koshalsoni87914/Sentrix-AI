@@ -8,13 +8,15 @@ from app.core.config import settings
 from app.services.alerts import run_alert_dispatcher
 from app.services.event_bus import event_bus
 from app.workers.camera_manager import camera_manager
-from app.ws.hub import ws_router
+from app.ws.hub import camera_stream_hub, ws_router
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize event bus, alert dispatcher, and camera workers on startup."""
-    event_bus.bind_loop(asyncio.get_running_loop())
+    loop = asyncio.get_running_loop()
+    event_bus.bind_loop(loop)
+    camera_stream_hub.bind_loop(loop)
     dispatcher_task = asyncio.create_task(run_alert_dispatcher())
     if settings.ENABLE_STREAM_WORKERS:
         camera_manager.start_all()

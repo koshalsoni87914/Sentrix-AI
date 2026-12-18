@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentrix AI — Live Camera WebSocket Test Page</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 2rem; }
+      .row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+      input, button { padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
+      button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
+      img { max-width: 100%; border: 1px solid #334155; border-radius: 8px; background: #020617; min-height: 240px; }
+      #status { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.75rem; }
+    </style>
+  </head>
+  <body>
+    <h2>Live Camera WebSocket Test Page (Dev Only)</h2>
+    <div class="row">
+      <input id="cameraId" placeholder="Camera UUID" size="38" />
+      <input id="token" placeholder="JWT Access Token (Admin/Operator)" size="46" />
+      <button id="connectBtn">Connect</button>
+      <button id="disconnectBtn" type="button">Disconnect</button>
+    </div>
+    <div id="status">Disconnected</div>
+    <img id="stream" alt="Live camera annotated stream" />
+
+    <script>
+      let ws = null;
+      let prevUrl = null;
+      const statusEl = document.getElementById('status');
+      const imgEl = document.getElementById('stream');
+
+      document.getElementById('connectBtn').onclick = () => {
+        const cameraId = document.getElementById('cameraId').value.trim();
+        const token = document.getElementById('token').value.trim();
+        if (!cameraId || !token) {
+          statusEl.textContent = 'Enter camera ID and JWT token';
+          return;
+        }
+        if (ws) ws.close();
+
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        const host = location.host || 'localhost:8000';
+        ws = new WebSocket(`${proto}://${host}/ws/camera/${cameraId}?token=${encodeURIComponent(token)}`);
+        ws.binaryType = 'blob';
+        ws.onopen = () => { statusEl.textContent = 'Connected — waiting for frames...'; };
+        ws.onclose = (ev) => { statusEl.textContent = `Closed (code ${ev.code})`; };
+        ws.onerror = () => { statusEl.textContent = 'WebSocket error'; };
+        ws.onmessage = (ev) => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          prevUrl = URL.createObjectURL(ev.data);
+          imgEl.src = prevUrl;
+          statusEl.textContent = `Receiving live JPEG frames (${ev.data.size} bytes)`;
+        };
+      };
+
+      document.getElementById('disconnectBtn').onclick = () => {
+        if (ws) ws.close();
+      };
+    </script>
+  </body>
+</html>
